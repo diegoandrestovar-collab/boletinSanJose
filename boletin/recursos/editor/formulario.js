@@ -72,6 +72,65 @@
     return new File([bytes], nombre, { type: tipo });
   }
 
+  // ------------------------------------------------------------------ limpieza del texto pegado
+  // Al copiar desde Word, Google Docs o una página web llegan estilos del documento original
+  // (interlineado, márgenes, sangrías, fuente, tamaño) que hacen que unos párrafos se vean
+  // distintos de otros. Se quitan esos; se conservan negrita, cursiva, subrayado y colores.
+  var ESTILOS_QUITAR = /^(line-height|margin(-.*)?|padding(-.*)?|text-indent|font-family|font-size|white-space|mso-.*|-webkit-.*)$/i;
+  var COLOR_POR_DEFECTO = /^(#000|#000000|black|rgb\(0,\s*0,\s*0\)|windowtext)$/i;
+  var FONDO_NEUTRO = /^(transparent|#fff|#ffffff|white|rgb\(255,\s*255,\s*255\)|rgba\(.*,\s*0\))$/i;
+
+  // Google Docs marca negrita/cursiva/subrayado con estilos (font-weight:700…) en vez de
+  // etiquetas, y el editor los descarta. Se convierten a <strong>, <em> y <u> antes de pegar.
+  function formatoDeGoogleDocs(html) {
+    var t = document.createElement('template');
+    t.innerHTML = html;
+    t.content.querySelectorAll('span[style]').forEach(function (sp) {
+      var st = sp.style, envolver = [];
+      if (/^(bold|[6-9]00)$/.test(st.fontWeight)) envolver.push('strong');
+      if (st.fontStyle === 'italic') envolver.push('em');
+      if (/underline/.test(st.textDecoration || st.textDecorationLine)) envolver.push('u');
+      envolver.forEach(function (etiqueta) {
+        var e = document.createElement(etiqueta);
+        while (sp.firstChild) e.appendChild(sp.firstChild);
+        sp.appendChild(e);
+      });
+    });
+    return t.innerHTML;
+  }
+
+  function limpiarPegado(html) {
+    var t = document.createElement('template');
+    t.innerHTML = html;
+    // Google Docs envuelve todo en <b style="font-weight:normal" id="docs-internal-guid-…">
+    t.content.querySelectorAll('b[id^="docs-internal-guid"]').forEach(function (b) {
+      while (b.firstChild) b.parentNode.insertBefore(b.firstChild, b);
+      b.remove();
+    });
+    t.content.querySelectorAll('[style]').forEach(function (el) {
+      var st = el.style;
+      for (var i = st.length - 1; i >= 0; i--) {
+        var prop = st[i], valor = st.getPropertyValue(prop).trim();
+        if (ESTILOS_QUITAR.test(prop) ||
+            (prop === 'color' && COLOR_POR_DEFECTO.test(valor)) ||
+            (prop === 'background-color' && FONDO_NEUTRO.test(valor)) ||
+            (prop === 'font-weight' && /^(normal|400)$/.test(valor))) {
+          st.removeProperty(prop);
+        }
+      }
+      if (!st.length) el.removeAttribute('style');
+    });
+    t.content.querySelectorAll('[class], [lang], [dir]').forEach(function (el) {
+      el.removeAttribute('class'); el.removeAttribute('lang'); el.removeAttribute('dir');
+    });
+    // <span> que quedaron sin ningún estilo: se reemplazan por su contenido.
+    t.content.querySelectorAll('span:not([style])').forEach(function (sp) {
+      while (sp.firstChild) sp.parentNode.insertBefore(sp.firstChild, sp);
+      sp.remove();
+    });
+    return t.innerHTML;
+  }
+
   // ------------------------------------------------------------------ editor de texto enriquecido
   function crearEditor(textarea, valor, alCambiar) {
     textarea.value = valor || '';
@@ -106,6 +165,18 @@
       ]
     });
     ed.onChange = function (contenido) { alCambiar(contenido); notificar(); };
+    ed.onPaste = function (e, html) { return limpiarPegado(html) || false; };
+    // Pegado desde Google Docs: se procesa antes que el editor para no perder las negritas.
+    ed.core.context.element.wysiwyg.parentNode.addEventListener('paste', function (e) {
+      var html = e.clipboardData && e.clipboardData.getData('text/html');
+      if (!html || html.indexOf('docs-internal-guid') === -1) return;   // lo demás sigue el camino normal
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      ed.insertHTML(limpiarPegado(formatoDeGoogleDocs(html)), false, true);
+      alCambiar(ed.getContents(true));
+      notificar();
+    }, true);
+    ed.onDrop = function (e, html) { return limpiarPegado(html) || false; };
     ed.onImageUploadBefore = function (archivos, info, core, continuar) {
       Promise.all(Array.prototype.map.call(archivos, function (f) {
         return reducirImagen(f).then(function (uri) { return dataUriAArchivo(uri, f.name); });

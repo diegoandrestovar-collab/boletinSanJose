@@ -116,3 +116,8 @@ table.lista td:last-child { width: 34px; }
 
 /* Fecha incompleta o fuera de rango (p. ej. año de 5 dígitos): se marca para que se note. */
 input[type=date]:invalid { border-color: #d33; background: #fff3f3; outline-color: #d33; }
+
+/* Interlineado uniforme también dentro del editor (igual que en el boletín). */
+.sun-editor-editable p, .sun-editor-editable li, .sun-editor-editable span,
+.sun-editor-editable td, .sun-editor-editable div { line-height: 1.28 !important; }
+.sun-editor-editable p { margin-top: 0 !important; margin-bottom: 6px !important; text-indent: 0 !important; }

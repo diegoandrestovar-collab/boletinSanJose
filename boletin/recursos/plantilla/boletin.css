@@ -110,7 +110,7 @@ body {
 .mensaje-img {
   float: right; clear: right;
   width: var(--ancho-foto);
-  margin: 2mm 2mm 0 4mm;
+  margin: 2mm 0 0 4mm;
   padding: 1.5mm;
   background: #fff;
   border-radius: 5mm;
@@ -231,6 +231,11 @@ body {
 
 /* ------------------------------------------------------------------ texto enriquecido (salida del editor) */
 .rico { overflow-wrap: break-word; }
+/* Interlineado y espacio entre párrafos iguales para todo el texto, aunque se haya pegado
+   desde Word o Google Docs con estilos propios (corrige también boletines ya guardados). */
+.rico p, .rico li, .rico div, .rico span, .rico td, .rico th, .rico blockquote { line-height: 1.28 !important; }
+.rico p { margin-top: 0 !important; margin-bottom: 1.6mm !important; text-indent: 0 !important; }
+.rico > p:last-of-type { margin-bottom: 0 !important; }
 .cuerpo { display: flow-root; }
 .rico p, .rico div { margin: 0; }
 .rico p { margin-bottom: 1.6mm; }
