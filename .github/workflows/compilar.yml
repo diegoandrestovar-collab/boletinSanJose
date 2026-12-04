@@ -31,7 +31,11 @@ jobs:
           - os: macos-15-intel        # Mac con procesador Intel
             nombre: macOS-Intel
             paquete: Boletin_Institucional_macOS_Intel.zip
+<<<<<<< HEAD
             pyside: "PySide6==6.7.3"  # Qt compatible con macOS 11 o superior
+=======
+            pyside: "PySide6==6.7.3"
+>>>>>>> ebe38b59b75fc2786b4e04a4858caf06a4654a6e
           - os: ubuntu-22.04
             nombre: Linux
             paquete: Boletin_Institucional_Linux.tar.gz
@@ -49,6 +53,10 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           pip install -r requirements-compilar.txt
+          
+      - name: Qt compatible con Macs Intel antiguos
+        if: matrix.pyside
+        run: pip install "${{ matrix.pyside }}"
 
       - name: Qt compatible con Macs Intel antiguos
         if: matrix.pyside
