@@ -95,6 +95,7 @@ def datos_nuevos() -> dict:
             "titulo": "Mensaje del Equipo Directivo",
             "html": "",
             "imagen": "",
+            "imagen_tam": "mediana",   # pequena | mediana | grande
         },
         "info": {
             "mostrar": True,
@@ -158,6 +159,8 @@ def normalizar(datos: dict | None) -> dict:
         return valor
 
     salida = mezclar(base, datos)
+    if salida["mensaje"].get("imagen_tam") not in ("pequena", "mediana", "grande"):
+        salida["mensaje"]["imagen_tam"] = "mediana"
     if salida["pagina"].get("tamano") not in TAMANOS:
         salida["pagina"]["tamano"] = "oficio"
     for clave in ("docentes",):

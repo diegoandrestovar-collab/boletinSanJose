@@ -64,11 +64,16 @@
 {% if d.mensaje.mostrar %}
 <section class="bloque mensaje">
   <div class="mensaje-cab"><h2>{{ d.mensaje.titulo }}</h2><i></i></div>
-  <div class="mensaje-cuerpo{% if d.mensaje.imagen %} con-imagen{% endif %}">
-    <div class="mensaje-texto rico">{{ mensaje_html }}<span class="comillas">”</span></div>
+  {# La foto va flotando a la derecha y el texto la rodea. El «espaciador» (sin ancho) la empuja
+     hacia abajo: paginar.js calcula su altura para que la foto quede siempre en la esquina
+     inferior derecha. Ambos deben ir ANTES del texto para que el texto los rodee. #}
+  <div class="mensaje-texto rico{% if d.mensaje.imagen %} con-imagen foto-{{ d.mensaje.imagen_tam }}{% endif %}">
     {% if d.mensaje.imagen %}
-    <div class="mensaje-img"><img src="{{ d.mensaje.imagen }}" alt=""></div>
+    <span class="mensaje-espaciador" aria-hidden="true"></span>
+    <figure class="mensaje-img"><img src="{{ d.mensaje.imagen }}" alt="Equipo directivo"></figure>
     {% endif %}
+    {{ mensaje_html }}
+    <span class="comillas" aria-hidden="true">”</span>
   </div>
 </section>
 {% endif %}

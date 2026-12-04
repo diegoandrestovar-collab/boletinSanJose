@@ -141,9 +141,33 @@
     return true;
   }
 
+  // Ancla la foto del mensaje directivo en la esquina inferior derecha.
+  // El texto rodea los elementos flotantes que tiene ARRIBA, así que la foto se empuja hacia
+  // abajo con un espaciador invisible. Su altura depende de cuánto mide el texto, que a su vez
+  // cambia al mover la foto; por eso se calcula en varias vueltas hasta que se estabiliza.
+  function ajustarFotoMensaje(b) {
+    var caja = b.querySelector('.mensaje-texto.con-imagen');
+    if (!caja) return;
+    var espaciador = caja.querySelector('.mensaje-espaciador');
+    var foto = caja.querySelector('.mensaje-img');
+    var estilo = getComputedStyle(caja);
+    var relleno = parseFloat(estilo.paddingTop) + parseFloat(estilo.paddingBottom);
+    var altoFoto = foto.getBoundingClientRect().height + parseFloat(getComputedStyle(foto).marginTop);
+    var alto = 0;
+    for (var i = 0; i < 30; i++) {
+      espaciador.style.height = alto + 'px';
+      var interior = caja.getBoundingClientRect().height - relleno;
+      var nuevo = Math.max(0, interior - altoFoto);
+      if (Math.abs(nuevo - alto) < 0.5) break;
+      alto = nuevo;
+    }
+    espaciador.style.height = alto + 'px';
+  }
+
   function colocar(b) {
     if (b.hasAttribute('data-salto') && area.children.length) nuevaPagina();
     area.appendChild(b);
+    if (b.classList.contains('mensaje')) ajustarFotoMensaje(b);
     if (!desborda(b)) return;
 
     var divisible = b.classList.contains('divisible');

@@ -92,35 +92,43 @@ body {
 .mensaje-cab { display: flex; align-items: center; gap: 3mm; margin-bottom: 1.5mm; }
 .mensaje-cab h2 { margin: 0; font-size: 16pt; color: #005390; }
 .mensaje-cab i { flex: 1; height: 1.1mm; background: linear-gradient(90deg, #f38009, #efad10); }
-.mensaje-cuerpo { display: grid; grid-template-columns: 1fr; align-items: stretch; }
-.mensaje-cuerpo.con-imagen { grid-template-columns: 1fr 36%; }
 .mensaje-texto {
   position: relative;
+  display: flow-root;                 /* la caja crece para contener la foto flotante */
   min-height: 34mm;
-  padding: 2mm 3mm 4mm;
+  padding: 3mm 4mm 4mm;
   background: #e5e5e5;
   overflow: hidden;
+  --ancho-foto: 38%;
 }
-.con-imagen .mensaje-texto { padding-right: 9mm; }
+.mensaje-texto.foto-pequena { --ancho-foto: 30%; }
+.mensaje-texto.foto-grande  { --ancho-foto: 47%; }
+.mensaje-texto > :not(.comillas) { position: relative; z-index: 1; }
+
+/* Foto en la esquina inferior derecha, con el texto alrededor. */
+.mensaje-espaciador { float: right; width: 0; height: 0; }
+.mensaje-img {
+  float: right; clear: right;
+  width: var(--ancho-foto);
+  margin: 2mm 2mm 0 4mm;
+  padding: 1.5mm;
+  background: #fff;
+  border-radius: 5mm;
+  box-shadow: 0 0.8mm 2.5mm rgba(0, 0, 0, .35);
+  z-index: 2;
+}
+.mensaje-img img {
+  display: block; width: 100%; height: auto; max-height: 90mm;
+  object-fit: cover; border-radius: 3.5mm;
+}
+
+/* Comillas decorativas: abajo a la derecha, o a la izquierda de la foto si la hay. */
 .comillas {
-  position: absolute; right: 2mm; bottom: -17mm;
+  position: absolute; right: 3mm; bottom: -17mm;
   font-family: Georgia, "Times New Roman", serif; font-size: 96pt; line-height: 1;
   color: #b7d2bf; pointer-events: none; z-index: 0;
 }
-.con-imagen .comillas { right: 6mm; }
-.mensaje-texto > :not(.comillas) { position: relative; z-index: 1; }
-.mensaje-img {
-  align-self: center;
-  margin: 0 -2mm 0 -6mm;
-  position: relative; z-index: 2;
-  padding: 2mm;
-  background: #fff;
-  border-radius: 7mm;
-  box-shadow: 0 1mm 3mm rgba(0, 0, 0, .4);
-}
-.mensaje-img img {
-  display: block; width: 100%; max-height: 70mm; object-fit: cover; border-radius: 5.5mm;
-}
+.con-imagen .comillas { right: calc(var(--ancho-foto) + 3mm); }
 
 /* ------------------------------------------------------------------ fichas de información */
 .info { display: grid; grid-template-columns: 1fr 1fr; gap: 5mm; margin-left: 2mm; margin-right: 2mm; }
