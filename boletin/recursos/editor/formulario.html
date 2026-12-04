@@ -24,8 +24,8 @@
 <section class="panel activa" id="panel-general">
   <h2>Semana del boletín</h2>
   <div class="fila">
-    <label>Desde <input type="date" data-campo="semana.inicio"></label>
-    <label>Hasta <input type="date" data-campo="semana.fin"></label>
+    <label>Desde <input type="date" min="2000-01-01" max="2099-12-31" data-campo="semana.inicio"></label>
+    <label>Hasta <input type="date" min="2000-01-01" max="2099-12-31" data-campo="semana.fin"></label>
   </div>
   <label>Texto de la franja verde
     <input type="text" data-campo="semana.texto" placeholder="Automático: «Semana del 16 al 20 de noviembre»">
@@ -73,8 +73,8 @@
   <h2>Periodo académico</h2>
   <label>Periodo <input type="text" data-campo="info.periodo" class="corto"></label>
   <div class="fila">
-    <label>Inicia <input type="date" data-campo="info.inicio"></label>
-    <label>Finaliza <input type="date" data-campo="info.fin"></label>
+    <label>Inicia <input type="date" min="2000-01-01" max="2099-12-31" data-campo="info.inicio"></label>
+    <label>Finaliza <input type="date" min="2000-01-01" max="2099-12-31" data-campo="info.fin"></label>
   </div>
   <label class="interruptor"><input type="checkbox" data-campo="info.avance_auto"> Calcular el avance con las fechas</label>
   <label data-visible-si-no="info.avance_auto">Avance (%)
@@ -84,7 +84,7 @@
   <h2>Cuenta regresiva</h2>
   <label class="interruptor"><input type="checkbox" data-campo="info.saber_mostrar"> Mostrar esta tarjeta</label>
   <label>Nombre <input type="text" data-campo="info.saber_titulo"></label>
-  <label>Fecha de la prueba <input type="date" data-campo="info.saber_fecha"></label>
+  <label>Fecha de la prueba <input type="date" min="2000-01-01" max="2099-12-31" data-campo="info.saber_fecha"></label>
   <label class="interruptor"><input type="checkbox" data-campo="info.saber_auto"> Calcular las semanas que faltan</label>
   <label data-visible-si-no="info.saber_auto">Semanas que faltan
     <input type="text" data-campo="info.saber_semanas" class="corto">

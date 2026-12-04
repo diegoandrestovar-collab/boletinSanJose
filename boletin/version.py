@@ -7,5 +7,5 @@ REPOSITORIO debe ser el suyo en GitHub, con la forma "usuario/nombre-del-reposit
 Lo ve en la dirección del repositorio: https://github.com/usuario/nombre-del-repositorio
 """
 
-VERSION = "1.0.1"
+VERSION = "1.0.2"
 REPOSITORIO = "diegoandrestovar-collab/boletinSanJose"

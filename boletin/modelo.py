@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import copy
 import math
+import re
 from datetime import date, datetime, timedelta
 
 VERSION = 1
@@ -173,12 +174,15 @@ def normalizar(datos: dict | None) -> dict:
 # --------------------------------------------------------------------------- fechas
 
 def a_fecha(texto) -> date | None:
-    if not texto:
+    """'2026-12-07' → date. Cualquier otra cosa (vacío, año de 5 dígitos, fecha imposible) → None."""
+    texto = str(texto or "").strip()
+    if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", texto):
         return None
     try:
-        return datetime.strptime(str(texto)[:10], "%Y-%m-%d").date()
+        f = datetime.strptime(texto, "%Y-%m-%d").date()
     except ValueError:
         return None
+    return f if 1900 <= f.year <= 2100 else None
 
 
 def fecha_larga(f: date | None, con_anio: bool = False) -> str:
@@ -197,8 +201,7 @@ def texto_semana(semana: dict) -> str:
     if not ini or not fin:
         return "Semana del # al # de MES"
     if ini.year != fin.year:
-        return (f"Semana del {ini.day} de {MESES[ini.month - 1]} de {ini.year} "
-                f"al {fin.day} de {MESES[fin.month - 1]} de {fin.year}")
+        return f"Semana del {ini.day} de {MESES[ini.month - 1]} al {fin.day} de {MESES[fin.month - 1]} de {fin.year}"
     if ini.month != fin.month:
         return f"Semana del {ini.day} de {MESES[ini.month - 1]} al {fin.day} de {MESES[fin.month - 1]}"
     return f"Semana del {ini.day} al {fin.day} de {MESES[fin.month - 1]}"

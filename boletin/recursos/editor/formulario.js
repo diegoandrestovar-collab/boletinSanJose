@@ -138,21 +138,45 @@
       var evento = (el.type === 'checkbox' || el.tagName === 'SELECT' || el.type === 'date') ? 'change' : 'input';
       el.addEventListener(evento, function () {
         var v = el.type === 'checkbox' ? el.checked : (el.type === 'number' ? Number(el.value) : el.value);
+        // Fecha a medio escribir o fuera de rango (p. ej. año 12026): se espera a que quede completa.
+        if (el.type === 'date' && v && !fechaValida(v)) return;
         escribir(ruta, v);
-        if (ruta === 'semana.inicio') autocompletarFin();
+        try {
+          if (ruta === 'semana.inicio' && fechaValida(v)) {
+            autocompletarFin(ultimoInicio);
+            ultimoInicio = v;
+          }
+        } catch (e) {
+          console.error(e);              // un error aquí nunca debe dejar pegada la vista previa
+        }
         visibilidad();
         notificar();
       });
     });
   }
 
-  // Al elegir el lunes, propone el viernes de esa semana.
-  function autocompletarFin() {
-    var ini = datos.semana.inicio;
-    if (!ini) return;
-    var f = new Date(ini + 'T12:00:00');
-    f.setDate(f.getDate() + 4);
-    datos.semana.fin = f.toISOString().slice(0, 10);
+  // ------------------------------------------------------------------ fechas
+  // Última fecha de inicio completa: mientras se escribe, el campo pasa por fechas intermedias
+  // (y por vacío), y sin esta referencia no se sabría si «Hasta» era la propuesta automática.
+  var ultimoInicio = '';
+  var FECHA_VALIDA = /^20\d\d-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
+  function fechaValida(texto) { return FECHA_VALIDA.test(texto || ''); }
+
+  function sumarDias(iso, dias) {
+    var p = iso.split('-').map(Number);
+    return new Date(Date.UTC(p[0], p[1] - 1, p[2] + dias)).toISOString().slice(0, 10);
+  }
+
+  // Al elegir el lunes, propone el viernes de esa semana, pero solo si «Hasta» está vacío,
+  // quedó antes del inicio, o era la propuesta automática anterior. Un «Hasta» escrito a mano
+  // (por ejemplo del 7 al 26 de diciembre) se respeta.
+  function autocompletarFin(inicioAnterior) {
+    var ini = datos.semana.inicio, fin = datos.semana.fin;
+    if (!fechaValida(ini)) return;
+    var automatico = !fechaValida(fin) || fin < ini ||
+                     (fechaValida(inicioAnterior) && fin === sumarDias(inicioAnterior, 4));
+    if (!automatico) return;
+    datos.semana.fin = sumarDias(ini, 4);
     $('[data-campo="semana.fin"]').value = datos.semana.fin;
   }
 
@@ -291,6 +315,7 @@
   function cargarDatos(nuevos) {
     cargando = true;
     datos = nuevos;
+    ultimoInicio = (datos.semana && datos.semana.inicio) || '';
     llenarCampos();
     $$('[data-imagen]').forEach(pintarImagen);
     $$('textarea[data-rico]').forEach(function (ta) {

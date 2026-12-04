@@ -101,11 +101,18 @@ table.lista td:last-child { width: 34px; }
 .tarjeta.apagada { opacity: .7; }
 
 /* ---------------------------------------------------------------- editor */
-.sun-editor {position: relative; z-index: 1; border-color: var(--borde) !important; border-radius: 6px; font-family: inherit; }
-.sun-editor:focus-within {z-index: 40;}
+.sun-editor { border-color: var(--borde) !important; border-radius: 6px; font-family: inherit; }
 .sun-editor .se-toolbar { outline: none; border-bottom: 1px solid var(--borde); border-radius: 6px 6px 0 0; background: #f7f9fc; }
 .sun-editor .se-wrapper { border-radius: 0 0 6px 6px; }
 .sun-editor-editable { font-family: Arial, Helvetica, sans-serif !important; font-size: 12pt !important; line-height: 1.28 !important; padding: 8px 12px !important; }
 .sun-editor-editable p { margin: 0 0 6px; }
 .sun-editor-editable table { width: 100%; }
 .sun-editor .se-resizing-bar { display: none; }
+
+/* El editor en uso queda por encima de los demás, para que sus menús (emojis, colores, tablas)
+   no queden tapados por la barra del editor siguiente. */
+.sun-editor { position: relative; z-index: 1; }
+.sun-editor:focus-within { z-index: 40; }
+
+/* Fecha incompleta o fuera de rango (p. ej. año de 5 dígitos): se marca para que se note. */
+input[type=date]:invalid { border-color: #d33; background: #fff3f3; outline-color: #d33; }

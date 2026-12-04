@@ -158,8 +158,8 @@ body {
 .avance-pista { position: relative; padding-top: 8.6mm; margin-top: 0.8mm; }
 .avance-globo {
   position: absolute; top: 0;
-  width: 17mm; height: 8.6mm;
-  left: clamp(0mm, calc(var(--p) - 17mm), calc(100% - 17mm));
+  width: 19.5mm; height: 8.6mm;
+  left: clamp(0mm, calc(var(--p) - 19.5mm), calc(100% - 19.5mm));
   display: flex; align-items: center; justify-content: center;
   background: #215e9a; color: #fff; font-weight: bold; font-size: 18pt;
   border-radius: 2mm 2mm 0 0;
