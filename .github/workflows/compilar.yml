@@ -1,3 +1,9 @@
+# Compila el Boletín Institucional para Windows, macOS y Linux en los servidores de GitHub.
+#
+# Cuándo se ejecuta:
+#   • Manualmente: pestaña Actions → «Compilar ejecutables» → Run workflow.
+#   • Al publicar una versión con una etiqueta v… (p. ej. v1.0.0): además crea un «Release»
+#     con los tres archivos listos para descargar.
 name: Compilar ejecutables
 
 on:
@@ -19,12 +25,13 @@ jobs:
           - os: windows-latest
             nombre: Windows
             paquete: Boletin_Institucional_Windows.zip
-          - os: macos-latest
+          - os: macos-latest          # Mac con chip Apple (M1, M2, M3, M4)
             nombre: macOS-Apple
             paquete: Boletin_Institucional_macOS_Apple.zip
-          - os: macos-15-intel
+          - os: macos-15-intel        # Mac con procesador Intel
             nombre: macOS-Intel
             paquete: Boletin_Institucional_macOS_Intel.zip
+            pyside: "PySide6==6.7.3"  # Qt compatible con macOS 11 o superior
           - os: ubuntu-22.04
             nombre: Linux
             paquete: Boletin_Institucional_Linux.tar.gz
@@ -43,6 +50,20 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements-compilar.txt
 
+      - name: Qt compatible con Macs Intel antiguos
+        if: matrix.pyside
+        run: pip install "${{ matrix.pyside }}"
+
+      - name: Número de versión desde la etiqueta
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: bash
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          sed -i.bak -E "s/^VERSION = .*/VERSION = \"$VERSION\"/" boletin/version.py
+          rm -f boletin/version.py.bak
+          echo "Compilando la versión $VERSION"
+          grep '^VERSION' boletin/version.py
+
       - name: Librerías del sistema (Linux)
         if: runner.os == 'Linux'
         run: |
@@ -53,6 +74,22 @@ jobs:
 
       - name: Compilar
         run: pyinstaller --noconfirm --clean empaquetado/boletin.spec
+
+      - name: Probar exportación a PDF con el ejecutable
+        shell: bash
+        env:
+          QT_QPA_PLATFORM: offscreen
+          QTWEBENGINE_CHROMIUM_FLAGS: --no-sandbox
+        run: |
+          if [ "$RUNNER_OS" = "macOS" ]; then
+            EXE="dist/Boletín Institucional.app/Contents/MacOS/BoletinInstitucional"
+          elif [ "$RUNNER_OS" = "Windows" ]; then
+            EXE="dist/BoletinInstitucional/BoletinInstitucional.exe"
+          else
+            EXE="dist/BoletinInstitucional/BoletinInstitucional"
+          fi
+          "$EXE" ejemplos/ejemplo.boletin --pdf prueba.pdf || true
+          test -s prueba.pdf && echo "PDF de prueba generado correctamente" || echo "::warning::No se generó el PDF de prueba"
 
       - name: Empaquetar (Windows)
         if: runner.os == 'Windows'

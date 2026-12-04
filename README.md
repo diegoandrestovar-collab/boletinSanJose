@@ -20,6 +20,10 @@ Requiere Python 3.10 o superior.
 
 **Windows:** doble clic en `ejecutar.bat` (la primera vez crea el entorno e instala lo necesario).
 
+**macOS:** doble clic en `ejecutar.command`. La primera vez macOS puede bloquearlo por venir de
+internet: clic derecho → **Abrir** → **Abrir**. Si dice que no tiene permiso, en Terminal:
+`chmod +x ejecutar.command`.
+
 **Manual (Windows, Linux o macOS):**
 
 ```
@@ -74,3 +78,28 @@ Para cambiar colores, márgenes o tipografías edite `boletin.css`; para cambiar
 lista de docentes por defecto, `modelo.py`.
 
 Componentes de terceros incluidos: SunEditor (MIT) y la fuente Poppins (SIL OFL).
+
+## Actualizaciones
+
+La aplicación revisa al abrirse si hay una versión nueva publicada en GitHub (Releases) y avisa
+con un mensaje; también se puede revisar con el botón **Buscar actualizaciones**. Al pulsar
+**Descargar** se abre el archivo correcto para el equipo (Windows, Mac con chip Apple, Mac Intel o
+Linux). La versión instalada se ve abajo a la derecha de la ventana.
+
+**Configuración (una sola vez):** en `boletin/version.py`, cambie `REPOSITORIO` por el suyo,
+por ejemplo `"diegotovar/boletin-institucional"`. El repositorio debe ser público.
+
+**Publicar una versión nueva** después de hacer correcciones:
+
+```bash
+git add .
+git commit -m "Describa aquí la corrección"
+git push
+git tag v1.1.0
+git push origin v1.1.0
+```
+
+GitHub compila las cuatro versiones, escribe el número 1.1.0 dentro de la aplicación y crea la
+página del Release. Ahí puede editar la descripción para contar las novedades: ese texto es el que
+ven los usuarios en «Mostrar los detalles…». Use siempre un número mayor que el anterior
+(1.0.0 → 1.0.1 para correcciones pequeñas, 1.1.0 para funciones nuevas).

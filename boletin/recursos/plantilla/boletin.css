@@ -153,17 +153,17 @@ body {
 
 .avance { flex: 1; min-width: 0; }
 .avance-rotulo, .saber-rotulo { font-weight: bold; }
-.avance-pista { position: relative; padding-top: 8.5mm; margin-top: -4.5mm; }
+/* El globo va en su propia fila, encima de la barra: su borde derecho marca el porcentaje.
+   clamp() evita que se salga por la izquierda (porcentajes bajos) o por la derecha. */
+.avance-pista { position: relative; padding-top: 8.6mm; margin-top: 0.8mm; }
 .avance-globo {
-  position: absolute; top: 0; left: var(--p);
-  transform: translateX(-100%);
-  min-width: 14mm; height: 8.6mm; padding: 0 2mm;
+  position: absolute; top: 0;
+  width: 17mm; height: 8.6mm;
+  left: clamp(0mm, calc(var(--p) - 17mm), calc(100% - 17mm));
   display: flex; align-items: center; justify-content: center;
   background: #215e9a; color: #fff; font-weight: bold; font-size: 18pt;
   border-radius: 2mm 2mm 0 0;
 }
-.avance-globo.izq { left: 0; transform: none; }
-.avance-pista.suelta { margin-top: 0.5mm; }
 .avance-barra { height: 2.8mm; background: #fff; border-radius: 1.4mm; overflow: hidden; box-shadow: 0 0.3mm 0.6mm rgba(0,0,0,.25); }
 .avance-barra > div { height: 100%; background: #215e9a; }
 .avance-fin { margin-top: 2mm; font-weight: bold; }
@@ -257,8 +257,8 @@ body {
   .bloque.desbordado { outline: none; }
 
   /* Sin sombras en el PDF: algunos visores e impresoras las dibujan como bloques negros. */
-  *{box-shadow:none !important; text-shadow:none !important;}
+  * { box-shadow: none !important; text-shadow: none !important; }
 
-  /* Un borde suave reemplaza la sobra para que las tarjetas no se pierdan en el blanco. */
-  .ficha, .dia, .mapa, .caja.azul .cuerpo, .mensaje-img{border:0.3mm solid #c3cad3;}
+  /* Un borde suave reemplaza la sombra para que las tarjetas no se pierdan en el blanco. */
+  .ficha, .dia, .mapa, .caja.azul .cuerpo, .mensaje-img { border: 0.3mm solid #c3cad3; }
 }

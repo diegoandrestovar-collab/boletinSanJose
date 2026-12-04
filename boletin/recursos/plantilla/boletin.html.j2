@@ -30,7 +30,7 @@
 
 <template id="tpl-pie">
   <footer class="pie">
-    <img src="{{ recurso('img/pie.jpg') }}" alt="">
+    <img src="{{ recurso('img/pie.png') }}" alt="">
     <div class="pie-nombre">{{ d.institucion.nombre }}</div>
     <div class="pie-tel">{{ d.institucion.telefono }}</div>
     <div class="pie-dir">{{ d.institucion.direccion }}</div>
@@ -82,8 +82,8 @@
       <img class="ficha-icono" src="{{ recurso('img/corredor.png') }}" alt="">
       <div class="avance">
         <div class="avance-rotulo">Avance del Periodo:</div>
-        <div class="avance-pista{% if avance < 82 %} suelta{% endif %}">
-          <div class="avance-globo{% if avance < 24 %} izq{% endif %}" style="--p: {{ avance }}%">{{ avance }}%</div>
+        <div class="avance-pista">
+          <div class="avance-globo" style="--p: {{ avance }}%">{{ avance }}%</div>
           <div class="avance-barra"><div style="width: {{ avance }}%"></div></div>
         </div>
         {% if finaliza %}<div class="avance-fin">Finaliza: <b>{{ finaliza }}</b></div>{% endif %}

@@ -6,8 +6,8 @@ import sys
 import tempfile
 from pathlib import Path
 
-from PySide6.QtCore import QFile, QIODevice, QObject, QSettings, Qt, QTimer, QUrl, Signal, Slot
-from PySide6.QtGui import QAction, QColor, QDesktopServices, QKeySequence
+from PySide6.QtCore import QEvent, QFile, QIODevice, QObject, QSettings, Qt, QTimer, QUrl, Signal, Slot
+from PySide6.QtGui import QAction, QColor, QDesktopServices, QIcon, QKeySequence
 from PySide6.QtWebChannel import QWebChannel
 from PySide6.QtWebEngineCore import QWebEngineScript, QWebEngineSettings
 from PySide6.QtWebEngineWidgets import QWebEngineView
@@ -16,7 +16,9 @@ from PySide6.QtWidgets import (QApplication, QFileDialog, QLabel, QMainWindow, Q
 
 from . import modelo
 from .exportar import CONSULTA_LISTO, ExportadorPDF, ejecutar_js, guardar_html, leer_listo
+from .actualizar import BuscadorActualizaciones, clave_de_este_equipo
 from .render import RECURSOS, generar_html
+from .version import VERSION
 
 NOMBRE_APP = "Boletín Institucional"
 FILTRO = "Boletín (*.boletin);;Todos los archivos (*)"
@@ -53,6 +55,7 @@ class Ventana(QMainWindow):
         self._html_vista = Path(self._temporal.name) / "vista.html"
         self._preferencias = QSettings("IE San José Oporapa", "BoletinInstitucional")
         self._ruta_inicial = ruta_inicial
+        self._formulario_cargado = False
 
         self.resize(1500, 900)
         self._crear_vistas()
@@ -63,6 +66,12 @@ class Ventana(QMainWindow):
         self._refresco.timeout.connect(self._refrescar_vista)
         self._exportador = ExportadorPDF(self)
         self._exportador.terminado.connect(self._pdf_terminado)
+
+        # Actualizaciones: una revisión discreta al abrir y el botón de la barra para buscar a mano.
+        self._buscador = BuscadorActualizaciones(self)
+        self._buscador.resultado.connect(self._actualizacion_recibida)
+        self._busqueda_manual = False
+        QTimer.singleShot(5000, lambda: self.buscar_actualizaciones(manual=False))
 
     # ------------------------------------------------------------------ construcción
     def _crear_vistas(self) -> None:
@@ -105,6 +114,7 @@ class Ventana(QMainWindow):
 
         self.etiqueta_hojas = QLabel("")
         self.statusBar().addPermanentWidget(self.etiqueta_hojas)
+        self.statusBar().addPermanentWidget(QLabel(f"  versión {VERSION}  "))
 
     def _crear_acciones(self) -> None:
         estilo = self.style()
@@ -134,10 +144,14 @@ class Ventana(QMainWindow):
         accion("−", None, "Ctrl+-", lambda: self._cambiar_zoom(1 / 1.15), "Alejar")
         accion("+", None, "Ctrl++", lambda: self._cambiar_zoom(1.15), "Acercar")
         accion("Ajustar al ancho", None, "Ctrl+0", self._zoom_ancho)
-        accion("Actualizar", SP.SP_BrowserReload, "F5", self._pedir_y_refrescar, "Regenerar la vista previa")
+        accion("Refrescar vista", SP.SP_BrowserReload, "F5", self._pedir_y_refrescar, "Regenerar la vista previa")
+        barra.addSeparator()
+        accion("Buscar actualizaciones", SP.SP_ArrowUp, "", lambda: self.buscar_actualizaciones(manual=True),
+               "Ver si hay una versión nueva de la aplicación")
 
     # ------------------------------------------------------------------ formulario
     def _formulario_listo(self) -> None:
+        self._formulario_cargado = True
         if self._ruta_inicial:
             ruta, self._ruta_inicial = self._ruta_inicial, None
             if self._leer(Path(ruta)):
@@ -285,6 +299,17 @@ class Ventana(QMainWindow):
                 self._leer(Path(ruta))
         self._recolectar(seguir)
 
+    def abrir_ruta(self, ruta: str) -> None:
+        """Abre un .boletin recibido desde fuera (doble clic en el Finder o el Explorador)."""
+        if not self._formulario_cargado:
+            self._ruta_inicial = ruta          # el formulario aún no carga: se abrirá al estar listo
+            return
+
+        def seguir():
+            if self._confirmar_descartar():
+                self._leer(Path(ruta))
+        self._recolectar(seguir)
+
     def _leer(self, ruta: Path) -> bool:
         try:
             self.datos = modelo.normalizar(json.loads(ruta.read_text(encoding="utf-8")))
@@ -377,6 +402,55 @@ class Ventana(QMainWindow):
         self._recolectar(seguir)
 
     # ------------------------------------------------------------------ cierre
+    # ------------------------------------------------------------------ actualizaciones
+    def buscar_actualizaciones(self, manual: bool) -> None:
+        self._busqueda_manual = manual
+        if manual:
+            self.statusBar().showMessage("Buscando actualizaciones…")
+        self._buscador.buscar()
+
+    def _actualizacion_recibida(self, info: dict) -> None:
+        manual = self._busqueda_manual
+        if manual:
+            self.statusBar().clearMessage()
+
+        if info["estado"] == "error":
+            if manual:                                   # al abrir la app, los errores no molestan
+                QMessageBox.warning(self, NOMBRE_APP, info["mensaje"])
+            return
+        if info["estado"] == "al_dia":
+            if manual:
+                QMessageBox.information(self, NOMBRE_APP,
+                                        f"Tiene la versión más reciente ({info['version']}).")
+            return
+
+        nueva = info["version"]
+        if not manual and self._preferencias.value("version_omitida", "") == nueva:
+            return
+
+        _, nombre_equipo = clave_de_este_equipo()
+        aviso = QMessageBox(self)
+        aviso.setWindowTitle(NOMBRE_APP)
+        aviso.setIcon(QMessageBox.Icon.Information)
+        aviso.setText(f"<b>Hay una versión nueva: {nueva}</b><br>Usted tiene la versión {VERSION}.")
+        texto = "Al descargarla, cierre esta aplicación y reemplácela por la nueva. " \
+                "Sus boletines guardados (.boletin) no se modifican."
+        if not info["descarga"]:
+            texto += f"\n\nNo encontré el archivo para {nombre_equipo}; se abrirá la página de la versión."
+        aviso.setInformativeText(texto)
+        if info["notas"]:
+            aviso.setDetailedText(info["notas"][:4000])   # botón «Mostrar detalles…» con las novedades
+        descargar = aviso.addButton("Descargar", QMessageBox.ButtonRole.AcceptRole)
+        aviso.addButton("Más tarde", QMessageBox.ButtonRole.RejectRole)
+        omitir = None if manual else aviso.addButton("Omitir esta versión", QMessageBox.ButtonRole.DestructiveRole)
+        aviso.setDefaultButton(descargar)
+        aviso.exec()
+
+        if aviso.clickedButton() is descargar:
+            QDesktopServices.openUrl(QUrl(info["descarga"] or info["pagina"]))
+        elif omitir is not None and aviso.clickedButton() is omitir:
+            self._preferencias.setValue("version_omitida", nueva)
+
     def closeEvent(self, evento) -> None:
         if self._confirmar_descartar():
             evento.accept()
@@ -384,9 +458,42 @@ class Ventana(QMainWindow):
             evento.ignore()
 
 
+class Aplicacion(QApplication):
+    """En macOS, abrir un .boletin desde el Finder llega como evento, no como argumento."""
+
+    def __init__(self, argv):
+        super().__init__(argv)
+        self.ventana: Ventana | None = None
+        self.pendiente: str | None = None
+
+    def event(self, evento) -> bool:
+        if evento.type() == QEvent.Type.FileOpen:
+            ruta = evento.file()
+            if ruta.lower().endswith(".boletin"):
+                if self.ventana:
+                    self.ventana.abrir_ruta(ruta)
+                else:
+                    self.pendiente = ruta
+            return True
+        return super().event(evento)
+
+
 def ejecutar(ruta: str | None = None) -> int:
-    app = QApplication.instance() or QApplication(sys.argv)
+    app = QApplication.instance() or Aplicacion(sys.argv[:1])
     app.setApplicationName(NOMBRE_APP)
+    app.setApplicationDisplayName(NOMBRE_APP)
+    # Textos propios de Qt en español («Mostrar detalles…», «Cancelar», etc.).
+    from PySide6.QtCore import QLibraryInfo, QLocale, QTranslator
+    traductor = QTranslator(app)
+    if traductor.load(QLocale("es"), "qtbase", "_", QLibraryInfo.path(QLibraryInfo.LibraryPath.TranslationsPath)):
+        app.installTranslator(traductor)
+    icono = RECURSOS / "img" / "icono.png"
+    if icono.exists():
+        app.setWindowIcon(QIcon(str(icono)))
+    if isinstance(app, Aplicacion):
+        ruta = ruta or app.pendiente
     ventana = Ventana(ruta)
+    if isinstance(app, Aplicacion):
+        app.ventana = ventana
     ventana.showMaximized()
     return app.exec()

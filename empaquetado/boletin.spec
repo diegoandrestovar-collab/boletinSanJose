@@ -16,7 +16,10 @@ RAIZ = Path(SPECPATH).parent          # carpeta del proyecto (SPECPATH = carpeta
 EMPAQUETADO = Path(SPECPATH)
 NOMBRE = "BoletinInstitucional"
 NOMBRE_VISIBLE = "Boletín Institucional"
-VERSION = "1.0.0"
+# La versión se lee de boletin/version.py (GitHub la escribe ahí desde la etiqueta vX.Y.Z).
+import re as _re
+VERSION = _re.search(r'^VERSION\s*=\s*"([^"]+)"',
+                     (RAIZ / "boletin" / "version.py").read_text(encoding="utf-8"), _re.M).group(1)
 
 if sys.platform == "win32":
     ICONO = str(EMPAQUETADO / "icono.ico")
